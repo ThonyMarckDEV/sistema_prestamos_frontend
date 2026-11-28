@@ -190,7 +190,7 @@ import { SecureModuleProvider } from 'context/SecureModuleContext';
 import { AuthProvider } from 'context/AuthContext';
 import { NotificacionProvider } from 'components/Shared/Notificaciones/NotificacionContext';
 
-// Carga diferida: el mapa (Leaflet + MapLibre, ~200 KB) solo se descarga al entrar
+// Carga diferida: el mapa (Leaflet) solo se descarga al entrar a Seguimiento en vivo
 const SeguimientoEnVivo = lazy(() => import('pages/Seguimiento/EnVivo'));
 
 function AppContent() {

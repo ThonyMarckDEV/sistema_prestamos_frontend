@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import 'maplibre-gl/dist/maplibre-gl.css';
-import '@maplibre/maplibre-gl-leaflet'; // agrega L.maplibreGL (mapa vectorial dentro de Leaflet)
 import { MapPinned, Wifi, WifiOff, Crosshair } from 'lucide-react';
 import PageHeader from 'components/Shared/Headers/PageHeader';
 import imgAsesorHombre from 'assets/img/asesor-moto-hombre.png';
@@ -50,21 +48,21 @@ const icono = (a, estado) => {
     const filtro  = `filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))${apagado ? ' grayscale(1)' : ''};${apagado ? 'opacity:.55;' : ''}`;
     return L.divIcon({
         className: '',
-        iconSize: [64, 80],
-        iconAnchor: [32, 64],
-        popupAnchor: [0, -60],
+        iconSize: [40, 54],
+        iconAnchor: [20, 40],
+        popupAnchor: [0, -38],
         html: `
-            <div style="position:relative;width:64px;display:flex;flex-direction:column;align-items:center">
+            <div style="position:relative;width:40px;display:flex;flex-direction:column;align-items:center">
                 <img src="${imagenAsesor(a.sexo)}" alt=""
-                     style="width:64px;height:64px;object-fit:contain;${filtro}"
+                     style="width:40px;height:40px;object-fit:contain;${filtro}"
                      onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/>
-                <div style="display:none;width:40px;height:40px;margin:12px 0;border-radius:9999px;background:#111;
-                            color:#fff;font:900 13px/40px system-ui,sans-serif;text-align:center;
-                            border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)">${esc(iniciales(a.nombre))}</div>
-                <div style="margin-top:-6px;display:flex;align-items:center;gap:4px;padding:2px 7px;border-radius:9999px;
-                            background:#111;color:#fff;font:800 10px/14px system-ui,sans-serif;white-space:nowrap;
+                <div style="display:none;width:28px;height:28px;margin:6px 0;border-radius:9999px;background:#111;
+                            color:#fff;font:900 10px/28px system-ui,sans-serif;text-align:center;
+                            border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)">${esc(iniciales(a.nombre))}</div>
+                <div style="margin-top:-4px;display:flex;align-items:center;gap:3px;padding:1px 5px;border-radius:9999px;
+                            background:#111;color:#fff;font:800 9px/12px system-ui,sans-serif;white-space:nowrap;
                             box-shadow:0 1px 3px rgba(0,0,0,.3)">
-                    <span style="width:7px;height:7px;border-radius:9999px;background:${color}"></span>${esc(primerNombre(a.nombre))}
+                    <span style="width:6px;height:6px;border-radius:9999px;background:${color}"></span>${esc(primerNombre(a.nombre))}
                 </div>
             </div>`,
     });
@@ -82,62 +80,6 @@ const popup = (a, estado, ahora) => `
         <a href="https://www.google.com/maps?q=${Number(a.lat)},${Number(a.lng)}" target="_blank" rel="noopener noreferrer">Abrir en Google Maps</a>
     </div>`;
 
-/**
- * Mapa base tipo Google Maps: agua azul, parques verdes, calles blancas/amarillas
- * y nombres e íconos de locales. OpenFreeMap (estilo "liberty"): gratis, sin
- * API key, uso comercial permitido. Es vectorial (MapLibre); si el navegador
- * no soporta WebGL se usa como respaldo OpenStreetMap estándar.
- * (Otros estilos de OpenFreeMap: 'positron' = gris claro, 'bright' = más colorido.)
- */
-const ESTILO_MAPA = 'https://tiles.openfreemap.org/styles/liberty';
-
-const soportaWebGL = () => {
-    try {
-        const c = document.createElement('canvas');
-        return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
-    } catch { return false; }
-};
-
-/** Si el mapa vectorial no termina de cargar en este tiempo, se usa el respaldo. */
-const ESPERA_MAPA_MS = 10000;
-
-const agregarRespaldo = (mapa) => {
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap',
-    }).addTo(mapa);
-};
-
-/** Devuelve una función de limpieza (cancela el vigilante). */
-const agregarMapaBase = (mapa) => {
-    if (!soportaWebGL() || typeof L.maplibreGL !== 'function') {
-        agregarRespaldo(mapa);
-        return () => {};
-    }
-
-    let capa;
-    try {
-        capa = L.maplibreGL({
-            style: ESTILO_MAPA,
-            attribution: '&copy; OpenFreeMap &copy; OpenStreetMap',
-        }).addTo(mapa);
-    } catch {
-        agregarRespaldo(mapa);
-        return () => {};
-    }
-
-    // Vigilante: si el estilo/vectoriales fallan (red, navegador), cambiar al respaldo
-    let cargado = false;
-    const gl = capa.getMaplibreMap?.();
-    gl?.once('load', () => { cargado = true; });
-    const vigilante = setTimeout(() => {
-        if (cargado || !mapa.getContainer()) return;
-        try { mapa.removeLayer(capa); } catch { /* ya no está */ }
-        agregarRespaldo(mapa);
-    }, ESPERA_MAPA_MS);
-
-    return () => clearTimeout(vigilante);
-};
 
 const EnVivo = () => {
     const { asesores, conectado, ahora } = useSeguimientoEnVivo();
@@ -150,14 +92,18 @@ const EnVivo = () => {
     // ── Crear el mapa una sola vez ──────────────────────────────────────────
     useEffect(() => {
         const mapa = L.map(contenedorRef.current, { zoomControl: true }).setView(CENTRO_TALARA, 13);
-        const cancelarVigilante = agregarMapaBase(mapa);
+        // Mapa estándar de OpenStreetMap (por defecto de Leaflet)
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap',
+        }).addTo(mapa);
         mapaRef.current = mapa;
 
         // El contenedor puede cambiar de tamaño (sidebar colapsable)
         const ro = new ResizeObserver(() => mapa.invalidateSize());
         ro.observe(contenedorRef.current);
 
-        return () => { cancelarVigilante(); ro.disconnect(); mapa.remove(); mapaRef.current = null; marcadoresRef.current = {}; };
+        return () => { ro.disconnect(); mapa.remove(); mapaRef.current = null; marcadoresRef.current = {}; };
     }, []);
 
     const lista = useMemo(
@@ -260,14 +206,7 @@ const EnVivo = () => {
 
                 {/* ── Mapa ────────────────────────────────────────────────── */}
                 <div className="lg:col-span-3 rounded-2xl overflow-hidden border border-slate-100 dark:border-dark-border shadow-sm">
-                    {/* Controles de Leaflet minimalistas */}
-                    <style>{`
-                        .seguimiento-mapa .leaflet-control-zoom { border: none; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
-                        .seguimiento-mapa .leaflet-control-zoom a { color: #111; border-color: #eee; }
-                        .seguimiento-mapa .leaflet-control-attribution { background: rgba(255,255,255,.7); font-size: 9px; }
-                        .seguimiento-mapa { background: #f2f3f4; }
-                    `}</style>
-                    <div ref={contenedorRef} className="seguimiento-mapa w-full h-[60vh] lg:h-[calc(100vh-220px)] z-0" />
+                    <div ref={contenedorRef} className="w-full h-[60vh] lg:h-[calc(100vh-220px)] z-0" />
                 </div>
             </div>
 
