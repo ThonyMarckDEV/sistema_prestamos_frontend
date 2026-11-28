@@ -107,6 +107,7 @@ import ListarSorteos from 'pages/Sorteo/Index';
 import AgregarSorteo from 'pages/Sorteo/Store';
 import EditarSorteo from 'pages/Sorteo/Update';
 import VerSorteo from 'pages/Sorteo/Show';
+import SeguimientoEnVivo from 'pages/Seguimiento/EnVivo';
 
 // ROL AND PERMISSIONS
 import ListarRoles from 'pages/Rol/Index';
@@ -301,6 +302,9 @@ function AppContent() {
         <Route path="/sorteo/agregar"    element={<ProtectedRoute requiredPermission="sorteo.store"  element={<AgregarSorteo />} />} />
         <Route path="/sorteo/editar/:id" element={<ProtectedRoute requiredPermission="sorteo.update" element={<EditarSorteo />} />} />
         <Route path="/sorteo/ver/:id"    element={<ProtectedRoute requiredPermission="sorteo.show"   element={<VerSorteo />} />} />
+
+        {/* SEGUIMIENTO EN VIVO DE ASESORES */}
+        <Route path="/seguimiento/en-vivo" element={<ProtectedRoute requiredPermission="seguimientoAsesor.envivo" element={<SeguimientoEnVivo />} />} />
 
         {/* ROLES Y PERMISOS */}
         <Route path="/rol/listar" element={<ProtectedRoute requiredPermission="rol.index"  element={<SecureRoute element={<ListarRoles />} />} />} />   

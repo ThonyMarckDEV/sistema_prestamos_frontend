@@ -13,7 +13,7 @@ import {
 import ConfirmModal from 'components/Shared/Modals/ConfirmModal';
 import { useAuth } from 'context/AuthContext';
 import logo from 'assets/img/logo.png'; 
-import { Calendar1Icon, ChartBarIcon, ChevronDownIcon, ChevronLeftIcon, ClockIcon, CreditCardIcon, Lock, MapIcon, PcCaseIcon, ScaleIcon, SettingsIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, TagIcon, UserCheck2Icon, UserPlusIcon } from 'lucide-react';
+import { Calendar1Icon, ChartBarIcon, ChevronDownIcon, ChevronLeftIcon, ClockIcon, CreditCardIcon, Lock, MapIcon, MapPinnedIcon, PcCaseIcon, ScaleIcon, SettingsIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, TagIcon, UserCheck2Icon, UserPlusIcon } from 'lucide-react';
 
 // ── Reloj en tiempo real ──────────────────────────────────────────────────────
 const LiveClock = ({ collapsed = false }) => {
@@ -113,13 +113,7 @@ export const MENU_GROUPS = [
                     { name: 'Solicitudes',      link: '/solicitudPrestamo/listar',  requiredPermission: 'solicitudPrestamo.index' },
                 ],
             },
-            {
-                section: 'Sorteos', icon: TicketIcon,
-                subs: [
-                    { name: 'Listar Sorteos', link: '/sorteo/listar',  requiredPermission: 'sorteo.index' },
-                    { name: 'Nuevo Sorteo',   link: '/sorteo/agregar', requiredPermission: 'sorteo.store' },
-                ],
-            },
+            { section: 'Seguimiento en vivo', icon: MapPinnedIcon, link: '/seguimiento/en-vivo', requiredPermission: 'seguimientoAsesor.envivo' },
             {
                 section: 'Traslados', icon: ArrowsRightLeftIcon,
                 subs: [
@@ -287,6 +281,13 @@ export const MENU_GROUPS = [
             { section: 'Roles y Permisos', icon: Lock,          link: '/rol/listar',       requiredPermission: 'rol.index'       },
             { section: 'Auditoria',        icon: ClipboardDocumentListIcon,     link: '/auditoria/listar', requiredPermission: 'auditoria.index' },
             { section: 'Parámetros',       icon: SettingsIcon,  link: '/parametro/listar', requiredPermission: 'parametro.index' },
+            {
+                section: 'Sorteos', icon: TicketIcon,
+                subs: [
+                    { name: 'Listar Sorteos', link: '/sorteo/listar',  requiredPermission: 'sorteo.index' },
+                    { name: 'Nuevo Sorteo',   link: '/sorteo/agregar', requiredPermission: 'sorteo.store' },
+                ],
+            },
             {
                 section: 'Pin', icon: ShieldCheckIcon,
                 subs: [
