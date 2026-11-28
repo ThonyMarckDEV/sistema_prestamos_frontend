@@ -1,4 +1,6 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import LoadingScreen from 'components/Shared/LoadingScreen';
 import './index.css';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -107,7 +109,6 @@ import ListarSorteos from 'pages/Sorteo/Index';
 import AgregarSorteo from 'pages/Sorteo/Store';
 import EditarSorteo from 'pages/Sorteo/Update';
 import VerSorteo from 'pages/Sorteo/Show';
-import SeguimientoEnVivo from 'pages/Seguimiento/EnVivo';
 
 // ROL AND PERMISSIONS
 import ListarRoles from 'pages/Rol/Index';
@@ -188,6 +189,9 @@ import SecureRoute from 'utilities/ProtectedRoutes/SecureRoute';
 import { SecureModuleProvider } from 'context/SecureModuleContext';
 import { AuthProvider } from 'context/AuthContext';
 import { NotificacionProvider } from 'components/Shared/Notificaciones/NotificacionContext';
+
+// Carga diferida: el mapa (Leaflet + MapLibre, ~200 KB) solo se descarga al entrar
+const SeguimientoEnVivo = lazy(() => import('pages/Seguimiento/EnVivo'));
 
 function AppContent() {
   return (
@@ -304,7 +308,7 @@ function AppContent() {
         <Route path="/sorteo/ver/:id"    element={<ProtectedRoute requiredPermission="sorteo.show"   element={<VerSorteo />} />} />
 
         {/* SEGUIMIENTO EN VIVO DE ASESORES */}
-        <Route path="/seguimiento/en-vivo" element={<ProtectedRoute requiredPermission="seguimientoAsesor.envivo" element={<SeguimientoEnVivo />} />} />
+        <Route path="/seguimiento/en-vivo" element={<ProtectedRoute requiredPermission="seguimientoAsesor.envivo" element={<Suspense fallback={<LoadingScreen />}><SeguimientoEnVivo /></Suspense>} />} />
 
         {/* ROLES Y PERMISOS */}
         <Route path="/rol/listar" element={<ProtectedRoute requiredPermission="rol.index"  element={<SecureRoute element={<ListarRoles />} />} />} />   

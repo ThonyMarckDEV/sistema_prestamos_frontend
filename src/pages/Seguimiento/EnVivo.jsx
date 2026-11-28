@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import '@maplibre/maplibre-gl-leaflet'; // agrega L.maplibreGL (mapa vectorial dentro de Leaflet)
 import { MapPinned, Wifi, WifiOff, Crosshair } from 'lucide-react';
 import PageHeader from 'components/Shared/Headers/PageHeader';
 import { useSeguimientoEnVivo, estadoAsesor } from 'hooks/Seguimiento/useSeguimientoEnVivo';
@@ -77,6 +79,63 @@ const popup = (a, estado, ahora) => `
         <a href="https://www.google.com/maps?q=${Number(a.lat)},${Number(a.lng)}" target="_blank" rel="noopener noreferrer">Abrir en Google Maps</a>
     </div>`;
 
+/**
+ * Mapa base estilo "Rappi": fondo gris claro, calles blancas, etiquetas grises.
+ * OpenFreeMap (estilo Positron): gratis, sin API key, uso comercial permitido.
+ * Es vectorial (MapLibre); si el navegador no soporta WebGL se usa como
+ * respaldo OpenStreetMap en gris.
+ */
+const ESTILO_MAPA = 'https://tiles.openfreemap.org/styles/positron';
+
+const soportaWebGL = () => {
+    try {
+        const c = document.createElement('canvas');
+        return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+    } catch { return false; }
+};
+
+/** Si el mapa vectorial no termina de cargar en este tiempo, se usa el respaldo. */
+const ESPERA_MAPA_MS = 10000;
+
+const agregarRespaldo = (mapa) => {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        className: 'mapa-bn',
+        attribution: '&copy; OpenStreetMap',
+    }).addTo(mapa);
+};
+
+/** Devuelve una función de limpieza (cancela el vigilante). */
+const agregarMapaBase = (mapa) => {
+    if (!soportaWebGL() || typeof L.maplibreGL !== 'function') {
+        agregarRespaldo(mapa);
+        return () => {};
+    }
+
+    let capa;
+    try {
+        capa = L.maplibreGL({
+            style: ESTILO_MAPA,
+            attribution: '&copy; OpenFreeMap &copy; OpenStreetMap',
+        }).addTo(mapa);
+    } catch {
+        agregarRespaldo(mapa);
+        return () => {};
+    }
+
+    // Vigilante: si el estilo/vectoriales fallan (red, navegador), cambiar al respaldo
+    let cargado = false;
+    const gl = capa.getMaplibreMap?.();
+    gl?.once('load', () => { cargado = true; });
+    const vigilante = setTimeout(() => {
+        if (cargado || !mapa.getContainer()) return;
+        try { mapa.removeLayer(capa); } catch { /* ya no está */ }
+        agregarRespaldo(mapa);
+    }, ESPERA_MAPA_MS);
+
+    return () => clearTimeout(vigilante);
+};
+
 const EnVivo = () => {
     const { asesores, conectado, ahora } = useSeguimientoEnVivo();
 
@@ -88,21 +147,14 @@ const EnVivo = () => {
     // ── Crear el mapa una sola vez ──────────────────────────────────────────
     useEffect(() => {
         const mapa = L.map(contenedorRef.current, { zoomControl: true }).setView(CENTRO_TALARA, 13);
-        // Mapa en blanco y negro (estilo "Rappi"): tiles de OpenStreetMap (no piden
-        // API key) pasados a escala de grises y aclarados con CSS (.mapa-bn).
-        // OJO: CARTO/basemaps ya exige API key ("API KEY REQUIRED").
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            className: 'mapa-bn',
-            attribution: '&copy; OpenStreetMap',
-        }).addTo(mapa);
+        const cancelarVigilante = agregarMapaBase(mapa);
         mapaRef.current = mapa;
 
         // El contenedor puede cambiar de tamaño (sidebar colapsable)
         const ro = new ResizeObserver(() => mapa.invalidateSize());
         ro.observe(contenedorRef.current);
 
-        return () => { ro.disconnect(); mapa.remove(); mapaRef.current = null; marcadoresRef.current = {}; };
+        return () => { cancelarVigilante(); ro.disconnect(); mapa.remove(); mapaRef.current = null; marcadoresRef.current = {}; };
     }, []);
 
     const lista = useMemo(
@@ -205,13 +257,13 @@ const EnVivo = () => {
 
                 {/* ── Mapa ────────────────────────────────────────────────── */}
                 <div className="lg:col-span-3 rounded-2xl overflow-hidden border border-slate-100 dark:border-dark-border shadow-sm">
-                    {/* Tiles en blanco y negro; controles de Leaflet minimalistas */}
+                    {/* Controles de Leaflet minimalistas (+ gris para el mapa de respaldo) */}
                     <style>{`
                         .mapa-bn { filter: grayscale(1) brightness(1.08) contrast(0.92); }
                         .seguimiento-mapa .leaflet-control-zoom { border: none; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
                         .seguimiento-mapa .leaflet-control-zoom a { color: #111; border-color: #eee; }
                         .seguimiento-mapa .leaflet-control-attribution { background: rgba(255,255,255,.7); font-size: 9px; }
-                        .seguimiento-mapa { background: #f5f5f5; }
+                        .seguimiento-mapa { background: #f2f3f4; }
                     `}</style>
                     <div ref={contenedorRef} className="seguimiento-mapa w-full h-[60vh] lg:h-[calc(100vh-220px)] z-0" />
                 </div>
