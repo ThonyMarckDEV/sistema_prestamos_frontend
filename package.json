@@ -26,6 +26,7 @@
     "html2canvas": "^1.4.1",
     "jwt-decode": "^4.0.0",
     "laravel-echo": "^2.3.4",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.475.0",
     "pdfjs-dist": "^3.11.174",
     "pusher-js": "^8.5.0",

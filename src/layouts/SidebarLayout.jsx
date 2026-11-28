@@ -4,6 +4,7 @@ import { Outlet } from "react-router-dom";
 import NotificacionBell from "../components/Shared/Notificaciones/NotificacionBell";
 import { Moon, Sun } from "lucide-react";
 import useTheme from "../hooks/Theme/useTheme";
+import UbicacionObligatoria from "../components/Shared/Seguimiento/UbicacionObligatoria";
 
 const SidebarLayout = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -12,6 +13,9 @@ const SidebarLayout = () => {
 
   return (
     <div className="min-h-screen flex overflow-hidden bg-slate-50 dark:bg-dark-bg transition-colors duration-300">
+      {/* Asesor: ubicación obligatoria (bloquea la app si no está activa) */}
+      <UbicacionObligatoria />
+
       {/* 1. Sidebar */}
       <Sidebar
         isCollapsed={isCollapsed}
