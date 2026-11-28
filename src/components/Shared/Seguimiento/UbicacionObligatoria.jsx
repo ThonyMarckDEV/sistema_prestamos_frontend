@@ -1,38 +1,85 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { MapPin, MapPinOff, Loader2, RefreshCw, LogOut } from 'lucide-react';
+import { MapPin, MapPinOff, Loader2, RefreshCw, LogOut, Navigation } from 'lucide-react';
 import { useAuth } from 'context/AuthContext';
 import { useUbicacionObligatoria } from 'hooks/Seguimiento/useUbicacionObligatoria';
 
-const MENSAJES = {
-    DENEGADA: {
-        titulo: 'Bloqueaste el permiso de ubicación',
-        texto: 'Para usar el sistema tienes que permitir el acceso a tu ubicación.',
-        pasos: [
-            'Toca el candado 🔒 (o el ícono de ajustes) junto a la dirección de la página.',
-            'En "Ubicación" elige "Permitir".',
-            'Vuelve aquí y pulsa "Ya la activé".',
-        ],
-    },
-    NO_DISPONIBLE: {
-        titulo: 'Tu ubicación está desactivada',
-        texto: 'No pudimos obtener tu ubicación. Activa el GPS / ubicación de tu celular.',
-        pasos: [
-            'Desliza el panel superior del celular y activa "Ubicación".',
-            'Si estás en un lugar cerrado, acércate a una ventana.',
-            'Pulsa "Ya la activé".',
-        ],
-    },
-    NO_SOPORTADA: {
-        titulo: 'Este navegador no permite compartir ubicación',
-        texto: 'Abre el sistema en Google Chrome, Edge o Safari actualizados.',
-        pasos: [],
-    },
-    INSEGURO: {
-        titulo: 'Conexión no segura',
+/** 'android' | 'ios' | 'pc' — para mostrar los pasos correctos. */
+const plataforma = () => {
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return 'pc';
+};
+
+/** Pasos para volver a permitir la ubicación cuando ya se rechazó. */
+const PASOS_DENEGADA = {
+    android: [
+        'Toca el ícono que está a la izquierda de la dirección de la página (candado 🔒 o ajustes ⚙).',
+        'Entra a "Permisos" → "Ubicación" y elige "Permitir". (También puedes tocar "Restablecer permisos" y luego "Activar ubicación" aquí abajo.)',
+        'Revisa que la ubicación del celular esté encendida (desliza el panel superior → "Ubicación").',
+        'Vuelve aquí y toca "Ya lo activé".',
+    ],
+    ios: [
+        'Toca "aA" en la barra de la dirección → "Configuración del sitio web".',
+        'En "Ubicación" elige "Permitir".',
+        'Si no te deja: abre Ajustes del iPhone → Privacidad y seguridad → Localización → actívala, y en "Safari" elige "Al usar la app".',
+        'Vuelve aquí y toca "Ya lo activé".',
+    ],
+    pc: [
+        'Haz clic en el candado 🔒 que está junto a la dirección de la página.',
+        'En "Ubicación" elige "Permitir".',
+        'Vuelve aquí y haz clic en "Ya lo activé".',
+    ],
+};
+
+const PASOS_GPS = {
+    android: [
+        'Desliza el panel superior del celular y activa "Ubicación".',
+        'Si estás en un lugar cerrado, acércate a una ventana.',
+        'Toca "Ya lo activé".',
+    ],
+    ios: [
+        'Abre Ajustes del iPhone → Privacidad y seguridad → Localización y actívala.',
+        'Si estás en un lugar cerrado, acércate a una ventana.',
+        'Toca "Ya lo activé".',
+    ],
+    pc: [
+        'Activa la ubicación del equipo (en Windows: Configuración → Privacidad → Ubicación).',
+        'Haz clic en "Ya lo activé".',
+    ],
+};
+
+const contenido = (estado, motivo, so) => {
+    if (estado === 'verificando') return {
+        icono: 'cargando', titulo: 'Activando tu ubicación…',
+        texto: 'Si el navegador te pregunta, elige "Permitir".', pasos: [], boton: null,
+    };
+    if (estado === 'pedir_permiso') return {
+        icono: 'pedir', titulo: 'Activa tu ubicación para continuar',
+        texto: 'Al tocar el botón, tu navegador te preguntará si deseas compartir tu ubicación: elige "Permitir".',
+        pasos: [], boton: 'Activar ubicación',
+    };
+    if (motivo === 'DENEGADA') return {
+        icono: 'off', titulo: 'Rechazaste el permiso de ubicación',
+        texto: 'El navegador ya no vuelve a preguntar solo: tienes que permitirlo tú desde los ajustes. Sigue estos pasos:',
+        pasos: PASOS_DENEGADA[so], boton: 'Ya lo activé',
+    };
+    if (motivo === 'NO_SOPORTADA') return {
+        icono: 'off', titulo: 'Este navegador no permite compartir ubicación',
+        texto: 'Abre el sistema en Google Chrome (Android) o Safari (iPhone) actualizados.',
+        pasos: [], boton: 'Reintentar',
+    };
+    if (motivo === 'INSEGURO') return {
+        icono: 'off', titulo: 'Conexión no segura',
         texto: 'La ubicación solo funciona en la dirección segura (https://) del sistema.',
-        pasos: [],
-    },
+        pasos: [], boton: 'Reintentar',
+    };
+    return {
+        icono: 'off', titulo: 'Tu ubicación está desactivada',
+        texto: 'No pudimos obtener tu ubicación. Activa el GPS / ubicación de tu equipo:',
+        pasos: PASOS_GPS[so], boton: 'Ya lo activé',
+    };
 };
 
 /**
@@ -43,34 +90,28 @@ const MENSAJES = {
 const UbicacionObligatoria = () => {
     const { role, logout } = useAuth();
     const esAsesor = role === 'asesor';
-    const { estado, motivo, reintentar } = useUbicacionObligatoria(esAsesor);
+    const { estado, motivo, activar } = useUbicacionObligatoria(esAsesor);
 
     if (!esAsesor || estado === 'activa') return null;
 
-    const verificando = estado === 'verificando';
-    const msg = MENSAJES[motivo] ?? MENSAJES.NO_DISPONIBLE;
+    const c = contenido(estado, motivo, plataforma());
+    const pedir = c.icono === 'pedir';
 
     return createPortal(
         <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-900/80 dark:bg-black/90 backdrop-blur-sm">
             <div className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-white dark:bg-dark-surface rounded-2xl shadow-2xl border border-transparent dark:border-dark-border">
-                <div className={`p-6 text-center ${verificando ? 'bg-slate-800' : 'bg-red-900'} text-white rounded-t-2xl`}>
-                    {verificando
-                        ? <Loader2 size={40} className="mx-auto mb-3 animate-spin text-yellow-300" />
-                        : <MapPinOff size={40} className="mx-auto mb-3 text-yellow-300" />}
-                    <h2 className="text-lg font-black tracking-tight">
-                        {verificando ? 'Activando tu ubicación…' : msg.titulo}
-                    </h2>
-                    <p className="text-sm text-white/80 mt-1">
-                        {verificando
-                            ? 'Si el navegador te pregunta, elige "Permitir".'
-                            : msg.texto}
-                    </p>
+                <div className={`p-6 text-center ${pedir || c.icono === 'cargando' ? 'bg-slate-800' : 'bg-red-900'} text-white rounded-t-2xl`}>
+                    {c.icono === 'cargando' && <Loader2 size={40} className="mx-auto mb-3 animate-spin text-yellow-300" />}
+                    {c.icono === 'pedir'    && <Navigation size={40} className="mx-auto mb-3 text-yellow-300" />}
+                    {c.icono === 'off'      && <MapPinOff size={40} className="mx-auto mb-3 text-yellow-300" />}
+                    <h2 className="text-lg font-black tracking-tight">{c.titulo}</h2>
+                    <p className="text-sm text-white/80 mt-1">{c.texto}</p>
                 </div>
 
                 <div className="p-6 space-y-4">
-                    {!verificando && msg.pasos.length > 0 && (
+                    {c.pasos.length > 0 && (
                         <ol className="space-y-2">
-                            {msg.pasos.map((p, i) => (
+                            {c.pasos.map((p, i) => (
                                 <li key={i} className="flex gap-3 text-sm text-slate-700 dark:text-dark-text">
                                     <span className="shrink-0 w-6 h-6 rounded-full bg-red-50 dark:bg-brand-red-glow/20 text-red-900 dark:text-brand-gold text-xs font-black flex items-center justify-center">{i + 1}</span>
                                     {p}
@@ -84,13 +125,14 @@ const UbicacionObligatoria = () => {
                         Como asesor, tu ubicación es obligatoria mientras usas el sistema. Solo se ve en tiempo real; no se guarda ningún historial.
                     </div>
 
-                    <button
-                        onClick={reintentar}
-                        disabled={verificando}
-                        className="w-full py-3 bg-red-900 dark:bg-brand-red-glow text-white dark:text-black text-sm font-black uppercase tracking-wider rounded-xl hover:bg-red-800 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                    >
-                        <RefreshCw size={16} /> Ya la activé
-                    </button>
+                    {c.boton && (
+                        <button
+                            onClick={activar}
+                            className={`w-full ${pedir ? 'py-4 text-base' : 'py-3 text-sm'} bg-red-900 dark:bg-brand-red-glow text-white dark:text-black font-black uppercase tracking-wider rounded-xl hover:bg-red-800 active:scale-[0.98] transition-all flex items-center justify-center gap-2`}
+                        >
+                            {pedir ? <Navigation size={18} /> : <RefreshCw size={16} />} {c.boton}
+                        </button>
+                    )}
                     <button
                         onClick={logout}
                         className="w-full py-2.5 text-slate-500 dark:text-dark-text-muted text-xs font-bold uppercase tracking-wider rounded-xl border border-slate-200 dark:border-dark-border hover:bg-slate-50 dark:hover:bg-dark-surface-alt transition-all flex items-center justify-center gap-2"
