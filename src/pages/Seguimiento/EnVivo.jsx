@@ -80,12 +80,13 @@ const popup = (a, estado, ahora) => `
     </div>`;
 
 /**
- * Mapa base estilo "Rappi": fondo gris claro, calles blancas, etiquetas grises.
- * OpenFreeMap (estilo Positron): gratis, sin API key, uso comercial permitido.
- * Es vectorial (MapLibre); si el navegador no soporta WebGL se usa como
- * respaldo OpenStreetMap en gris.
+ * Mapa base tipo Google Maps: agua azul, parques verdes, calles blancas/amarillas
+ * y nombres e íconos de locales. OpenFreeMap (estilo "liberty"): gratis, sin
+ * API key, uso comercial permitido. Es vectorial (MapLibre); si el navegador
+ * no soporta WebGL se usa como respaldo OpenStreetMap estándar.
+ * (Otros estilos de OpenFreeMap: 'positron' = gris claro, 'bright' = más colorido.)
  */
-const ESTILO_MAPA = 'https://tiles.openfreemap.org/styles/positron';
+const ESTILO_MAPA = 'https://tiles.openfreemap.org/styles/liberty';
 
 const soportaWebGL = () => {
     try {
@@ -100,7 +101,6 @@ const ESPERA_MAPA_MS = 10000;
 const agregarRespaldo = (mapa) => {
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        className: 'mapa-bn',
         attribution: '&copy; OpenStreetMap',
     }).addTo(mapa);
 };
@@ -257,9 +257,8 @@ const EnVivo = () => {
 
                 {/* ── Mapa ────────────────────────────────────────────────── */}
                 <div className="lg:col-span-3 rounded-2xl overflow-hidden border border-slate-100 dark:border-dark-border shadow-sm">
-                    {/* Controles de Leaflet minimalistas (+ gris para el mapa de respaldo) */}
+                    {/* Controles de Leaflet minimalistas */}
                     <style>{`
-                        .mapa-bn { filter: grayscale(1) brightness(1.08) contrast(0.92); }
                         .seguimiento-mapa .leaflet-control-zoom { border: none; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
                         .seguimiento-mapa .leaflet-control-zoom a { color: #111; border-color: #eee; }
                         .seguimiento-mapa .leaflet-control-attribution { background: rgba(255,255,255,.7); font-size: 9px; }
