@@ -88,13 +88,13 @@ const EnVivo = () => {
     // ── Crear el mapa una sola vez ──────────────────────────────────────────
     useEffect(() => {
         const mapa = L.map(contenedorRef.current, { zoomControl: true }).setView(CENTRO_TALARA, 13);
-        // Mapa limpio en blanco y negro (estilo "Rappi"): base clara de CARTO
-        // (Positron, casi sin colores ni puntos de interés) + escala de grises.
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-            maxZoom: 20,
-            subdomains: 'abcd',
+        // Mapa en blanco y negro (estilo "Rappi"): tiles de OpenStreetMap (no piden
+        // API key) pasados a escala de grises y aclarados con CSS (.mapa-bn).
+        // OJO: CARTO/basemaps ya exige API key ("API KEY REQUIRED").
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
             className: 'mapa-bn',
-            attribution: '&copy; OpenStreetMap &copy; CARTO',
+            attribution: '&copy; OpenStreetMap',
         }).addTo(mapa);
         mapaRef.current = mapa;
 
@@ -207,7 +207,7 @@ const EnVivo = () => {
                 <div className="lg:col-span-3 rounded-2xl overflow-hidden border border-slate-100 dark:border-dark-border shadow-sm">
                     {/* Tiles en blanco y negro; controles de Leaflet minimalistas */}
                     <style>{`
-                        .mapa-bn { filter: grayscale(1) contrast(1.05); }
+                        .mapa-bn { filter: grayscale(1) brightness(1.08) contrast(0.92); }
                         .seguimiento-mapa .leaflet-control-zoom { border: none; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
                         .seguimiento-mapa .leaflet-control-zoom a { color: #111; border-color: #eee; }
                         .seguimiento-mapa .leaflet-control-attribution { background: rgba(255,255,255,.7); font-size: 9px; }
