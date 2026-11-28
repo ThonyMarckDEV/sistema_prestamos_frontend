@@ -4,10 +4,15 @@ import { MapPin, MapPinOff, Loader2, RefreshCw, LogOut, Navigation } from 'lucid
 import { useAuth } from 'context/AuthContext';
 import { useUbicacionObligatoria } from 'hooks/Seguimiento/useUbicacionObligatoria';
 
-/** 'android' | 'ios' | 'pc' — para mostrar los pasos correctos. */
+/**
+ * 'android' | 'ios' (Safari) | 'ios_chrome' | 'pc' — para mostrar los pasos correctos.
+ * En iPhone, Chrome (CriOS) maneja la ubicación desde los Ajustes del iPhone, no
+ * desde la página, por eso tiene pasos propios.
+ */
 const plataforma = () => {
     const ua = navigator.userAgent || '';
-    if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    const esIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    if (esIOS) return /CriOS/i.test(ua) ? 'ios_chrome' : 'ios';
     if (/Android/i.test(ua)) return 'android';
     return 'pc';
 };
@@ -15,15 +20,22 @@ const plataforma = () => {
 /** Pasos para volver a permitir la ubicación cuando ya se rechazó. */
 const PASOS_DENEGADA = {
     android: [
-        'Toca el ícono que está a la izquierda de la dirección de la página (candado 🔒 o ajustes ⚙).',
-        'Entra a "Permisos" → "Ubicación" y elige "Permitir". (También puedes tocar "Restablecer permisos" y luego "Activar ubicación" aquí abajo.)',
+        'Toca los tres puntitos ⋮ (arriba a la derecha de Chrome).',
+        'Entra a "Controles del sitio" (o "Permisos").',
+        'En "Ubicación" elige "Permitir". (Si aparece "Restablecer permisos", tócalo y luego "Activar ubicación" aquí abajo.)',
         'Revisa que la ubicación del celular esté encendida (desliza el panel superior → "Ubicación").',
         'Vuelve aquí y toca "Ya lo activé".',
     ],
     ios: [
-        'Toca "aA" en la barra de la dirección → "Configuración del sitio web".',
+        'Toca "aA" (a la izquierda de la dirección) → "Configuración del sitio web".',
         'En "Ubicación" elige "Permitir".',
-        'Si no te deja: abre Ajustes del iPhone → Privacidad y seguridad → Localización → actívala, y en "Safari" elige "Al usar la app".',
+        'Si no aparece: abre Ajustes del iPhone → Privacidad y seguridad → Localización → actívala, y en "Safari" (o "Sitios web de Safari") elige "Al usar la app".',
+        'Vuelve aquí y toca "Ya lo activé".',
+    ],
+    ios_chrome: [
+        'Abre Ajustes del iPhone → baja hasta "Chrome".',
+        'Entra a "Ubicación" y elige "Al usar la app" (y activa "Ubicación exacta").',
+        'Si sigue sin funcionar: Ajustes → Privacidad y seguridad → Localización → actívala.',
         'Vuelve aquí y toca "Ya lo activé".',
     ],
     pc: [
@@ -42,6 +54,11 @@ const PASOS_GPS = {
     ios: [
         'Abre Ajustes del iPhone → Privacidad y seguridad → Localización y actívala.',
         'Si estás en un lugar cerrado, acércate a una ventana.',
+        'Toca "Ya lo activé".',
+    ],
+    ios_chrome: [
+        'Abre Ajustes del iPhone → Privacidad y seguridad → Localización y actívala.',
+        'En la misma lista, entra a "Chrome" y elige "Al usar la app".',
         'Toca "Ya lo activé".',
     ],
     pc: [
