@@ -5,6 +5,8 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import '@maplibre/maplibre-gl-leaflet'; // agrega L.maplibreGL (mapa vectorial dentro de Leaflet)
 import { MapPinned, Wifi, WifiOff, Crosshair } from 'lucide-react';
 import PageHeader from 'components/Shared/Headers/PageHeader';
+import imgAsesorHombre from 'assets/img/asesor-moto-hombre.png';
+import imgAsesorMujer from 'assets/img/asesor-moto-mujer.png';
 import { useSeguimientoEnVivo, estadoAsesor } from 'hooks/Seguimiento/useSeguimientoEnVivo';
 
 const CENTRO_TALARA = [-4.5772, -81.2719];
@@ -29,11 +31,12 @@ const haceCuanto = (fecha, ahora) => {
 };
 
 /**
- * Imagen del asesor en moto (PNG con fondo transparente, cuadrada).
- * Va en frontend/public/img/asesor-moto.png. Si aún no existe, el marcador
- * muestra las iniciales en un círculo (fallback).
+ * Imagen del asesor en moto según su sexo (PNG transparente 192×192, en
+ * src/assets/img). MASCULINO o sin dato → hombre; FEMENINO → mujer.
+ * Si la imagen no cargara, el marcador muestra las iniciales (fallback).
  */
-const IMG_ASESOR = `${process.env.PUBLIC_URL || ''}/img/asesor-moto.png`;
+const imagenAsesor = (sexo) =>
+    String(sexo || '').toUpperCase() === 'FEMENINO' ? imgAsesorMujer : imgAsesorHombre;
 
 /** Precisión peor que esto = ubicación aproximada (PC / wifi / sin GPS). */
 const PRECISION_APROX_M = 1000;
@@ -52,7 +55,7 @@ const icono = (a, estado) => {
         popupAnchor: [0, -60],
         html: `
             <div style="position:relative;width:64px;display:flex;flex-direction:column;align-items:center">
-                <img src="${IMG_ASESOR}" alt=""
+                <img src="${imagenAsesor(a.sexo)}" alt=""
                      style="width:64px;height:64px;object-fit:contain;${filtro}"
                      onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/>
                 <div style="display:none;width:40px;height:40px;margin:12px 0;border-radius:9999px;background:#111;
