@@ -139,7 +139,7 @@ const UbicacionObligatoria = () => {
 
                     <div className="flex items-start gap-2 p-3 rounded-xl bg-slate-50 dark:bg-dark-surface-alt text-xs text-slate-500 dark:text-dark-text-muted">
                         <MapPin size={16} className="shrink-0 text-red-900 dark:text-brand-gold" />
-                        Como asesor, tu ubicación es obligatoria mientras usas el sistema. Solo se ve en tiempo real; no se guarda ningún historial.
+                        Como asesor, debes tener tu ubicación activada para usar el sistema.
                     </div>
 
                     {c.boton && (
