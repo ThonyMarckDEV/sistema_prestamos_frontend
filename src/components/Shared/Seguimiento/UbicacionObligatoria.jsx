@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { MapPin, MapPinOff, Loader2, RefreshCw, LogOut, Navigation } from 'lucide-react';
 import { useAuth } from 'context/AuthContext';
@@ -100,6 +100,55 @@ const contenido = (estado, motivo, so) => {
 };
 
 /**
+ * Chrome 144+ trae el elemento nativo <geolocation>: un botón del propio navegador
+ * que, a diferencia de navigator.geolocation, puede volver a pedir el permiso aunque
+ * el usuario lo haya bloqueado antes (flujo de recuperación de Chrome).
+ * Navegadores sin soporte (Safari, Chrome viejo...) usan el botón normal.
+ */
+const SOPORTA_GEO_NATIVO = typeof window !== 'undefined' && 'HTMLGeolocationElement' in window;
+
+const BotonUbicacionNativo = ({ onUbicacion, children }) => {
+    const ref = useRef(null);
+    const cb = useRef(onUbicacion);
+    cb.current = onUbicacion;
+
+    useEffect(() => {
+        const el = ref.current;
+        if (!el) return undefined;
+        // 'location' se dispara al obtener la posición (o al fallar); en cualquier
+        // caso el hook re-verifica el permiso y la posición.
+        const alResponder = () => cb.current?.();
+        el.addEventListener('location', alResponder);
+        el.addEventListener('promptdismiss', alResponder);
+        return () => {
+            el.removeEventListener('location', alResponder);
+            el.removeEventListener('promptdismiss', alResponder);
+        };
+    }, []);
+
+    return (
+        <div>
+            {/* Chrome exige fondo sólido y buen contraste (sin opacity ni transform) */}
+            {React.createElement('geolocation', {
+                ref,
+                style: {
+                    display: 'block',
+                    width: '100%',
+                    padding: '16px',
+                    fontSize: '15px',
+                    fontWeight: 900,
+                    borderRadius: '12px',
+                    backgroundColor: '#7f1d1d',
+                    color: '#ffffff',
+                    border: 'none',
+                },
+            })}
+            {children}
+        </div>
+    );
+};
+
+/**
  * Para el rol ASESOR la ubicación es obligatoria: mientras no esté activa,
  * esta capa tapa toda la app. Para cualquier otro rol no hace nada.
  * La ubicación se envía por websocket al seguimiento en vivo (no se guarda).
@@ -113,6 +162,9 @@ const UbicacionObligatoria = () => {
 
     const c = contenido(estado, motivo, plataforma());
     const pedir = c.icono === 'pedir';
+    // El botón nativo de Chrome sirve solo para el PERMISO (pedirlo o recuperarlo
+    // si se bloqueó). Si lo que falta es el GPS del celular, va el botón de siempre.
+    const usarNativo = SOPORTA_GEO_NATIVO && (pedir || (estado === 'bloqueada' && motivo === 'DENEGADA'));
 
     return createPortal(
         <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-900/80 dark:bg-black/90 backdrop-blur-sm">
@@ -142,7 +194,17 @@ const UbicacionObligatoria = () => {
                         Como asesor, debes tener tu ubicación activada para usar el sistema.
                     </div>
 
-                    {c.boton && (
+                    {usarNativo && (
+                        <BotonUbicacionNativo onUbicacion={activar}>
+                            {motivo === 'DENEGADA' && !pedir && (
+                                <p className="text-center text-[11px] text-slate-400 dark:text-dark-text-muted mt-2">
+                                    Toca este botón para volver a permitirla. Si no funciona, sigue los pasos de arriba.
+                                </p>
+                            )}
+                        </BotonUbicacionNativo>
+                    )}
+
+                    {c.boton && !(usarNativo && pedir) && (
                         <button
                             onClick={activar}
                             className={`w-full ${pedir ? 'py-4 text-base' : 'py-3 text-sm'} bg-red-900 dark:bg-brand-red-glow text-white dark:text-black font-black uppercase tracking-wider rounded-xl hover:bg-red-800 active:scale-[0.98] transition-all flex items-center justify-center gap-2`}
