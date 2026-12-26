@@ -41,7 +41,8 @@ export const useUpdate = () => {
                     },
                     usuario: {
                         username: data.usuario?.username || '',
-                        password: ''
+                        password: '',
+                        requiere_app_turno: data.usuario?.requiere_app_turno ?? true
                     },
                     rol_id: data.usuario?.rol_id || '',
                     rolNombre: data.usuario?.rol?.nombre || ''

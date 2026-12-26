@@ -4,18 +4,38 @@ import { Outlet } from "react-router-dom";
 import NotificacionBell from "../components/Shared/Notificaciones/NotificacionBell";
 import { Moon, Sun } from "lucide-react";
 import useTheme from "../hooks/Theme/useTheme";
-import UbicacionObligatoria from "../components/Shared/Seguimiento/UbicacionObligatoria";
+import PinTurnoApp from "../components/Shared/TurnoApp/PinTurnoApp";
+import LoadingScreen from "../components/Shared/LoadingScreen";
+import { useAuth } from "context/AuthContext";
+import { useTurnoApp } from "hooks/TurnoApp/useTurnoApp";
 
 const SidebarLayout = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const { isDark, toggleTheme } = useTheme();
+  const { user, role, logout } = useAuth();
+
+  // Asesor: la web queda bloqueada hasta escribir el PIN del turno abierto en la app.
+  const requiereTurno = role === "asesor"; // el backend decide si su ficha exige la app
+  const turno = useTurnoApp(requiereTurno, user?.id);
+
+  if (requiereTurno && turno.estado === "verificando") return <LoadingScreen />;
+  if (requiereTurno && turno.estado !== "libre") {
+    return (
+      <PinTurnoApp
+        estado={turno.estado}
+        enviando={turno.enviando}
+        error={turno.error}
+        setError={turno.setError}
+        onEnviar={turno.enviarPin}
+        onRevisar={turno.revisar}
+        onLogout={logout}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex overflow-hidden bg-slate-50 dark:bg-dark-bg transition-colors duration-300">
-      {/* Asesor: ubicación obligatoria (bloquea la app si no está activa) */}
-      <UbicacionObligatoria />
-
       {/* 1. Sidebar */}
       <Sidebar
         isCollapsed={isCollapsed}
