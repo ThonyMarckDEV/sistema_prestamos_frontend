@@ -95,7 +95,7 @@ const UsuarioForm = ({ form, setForm, handleNestedChange, isEditing = false }) =
                         <div className="flex items-start gap-3">
                             <DevicePhoneMobileIcon className="w-6 h-6 shrink-0 text-brand-red dark:text-brand-gold" />
                             <div>
-                                <p className="text-sm font-black text-slate-800 dark:text-dark-text">Usa la app Talara Créditos Asesores</p>
+                                <p className="text-sm font-black text-slate-800 dark:text-dark-text">Usa la app TCI Asesores</p>
                                 <p className="text-xs text-slate-500 dark:text-dark-text-muted mt-0.5">
                                     {usaApp
                                         ? 'Para trabajar en la web debe iniciar turno en la app e ingresar el PIN.'
@@ -107,7 +107,7 @@ const UsuarioForm = ({ form, setForm, handleNestedChange, isEditing = false }) =
                             type="button"
                             role="switch"
                             aria-checked={usaApp}
-                            aria-label="Usa la app Talara Créditos Asesores"
+                            aria-label="Usa la app TCI Asesores"
                             onClick={() => handleNestedChange('usuario', 'requiere_app_turno', !usaApp)}
                             className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-brand-red dark:focus:ring-brand-gold ${
                                 usaApp ? 'bg-brand-red dark:bg-brand-gold' : 'bg-slate-300 dark:bg-slate-600'
