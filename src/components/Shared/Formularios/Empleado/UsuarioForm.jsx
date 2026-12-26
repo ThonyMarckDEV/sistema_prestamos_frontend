@@ -1,5 +1,5 @@
 import React from 'react';
-import { UserIcon, KeyIcon, LockClosedIcon } from '@heroicons/react/24/outline';
+import { UserIcon, KeyIcon, LockClosedIcon, DevicePhoneMobileIcon } from '@heroicons/react/24/outline';
 import { toUpper } from 'utilities/Validations/validations';
 import RolSearchSelect from 'components/Shared/Comboboxes/RolSearchSelect';
 
@@ -7,6 +7,8 @@ const UsuarioForm = ({ form, setForm, handleNestedChange, isEditing = false }) =
     const pass    = form.usuario.password || '';
     const confirm = form.usuario.password_confirmation || '';
     const noCoinciden = pass && confirm && pass !== confirm;
+    const esAsesor = (form.rolNombre || '').toLowerCase() === 'asesor';
+    const usaApp = form.usuario.requiere_app_turno !== false;
 
     const inputClass = "w-full pl-10 p-3.5 text-sm font-bold text-slate-800 dark:text-dark-text border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-surface-alt rounded-xl focus:ring-2 focus:ring-brand-red dark:focus:ring-brand-gold focus:border-brand-red dark:focus:border-brand-gold outline-none placeholder-slate-400 dark:placeholder-dark-text-muted/60 transition-all";
 
@@ -87,6 +89,34 @@ const UsuarioForm = ({ form, setForm, handleNestedChange, isEditing = false }) =
                         setForm={setForm}
                     />
                 </div>
+
+                {esAsesor && (
+                    <div className="md:col-span-2 flex items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-surface-alt transition-colors">
+                        <div className="flex items-start gap-3">
+                            <DevicePhoneMobileIcon className="w-6 h-6 shrink-0 text-brand-red dark:text-brand-gold" />
+                            <div>
+                                <p className="text-sm font-black text-slate-800 dark:text-dark-text">Usa la app Talara Créditos Asesores</p>
+                                <p className="text-xs text-slate-500 dark:text-dark-text-muted mt-0.5">
+                                    {usaApp
+                                        ? 'Para trabajar en la web debe iniciar turno en la app e ingresar el PIN.'
+                                        : 'Entra a la web sin app ni PIN (iPhone, sin celular o problemas con la app).'}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={usaApp}
+                            aria-label="Usa la app Talara Créditos Asesores"
+                            onClick={() => handleNestedChange('usuario', 'requiere_app_turno', !usaApp)}
+                            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-brand-red dark:focus:ring-brand-gold ${
+                                usaApp ? 'bg-brand-red dark:bg-brand-gold' : 'bg-slate-300 dark:bg-slate-600'
+                            }`}
+                        >
+                            <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transform transition-transform ${usaApp ? 'translate-x-6' : 'translate-x-1'}`} />
+                        </button>
+                    </div>
+                )}
             </div>
         </div>
     );

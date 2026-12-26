@@ -1,6 +1,7 @@
 import API_BASE_URL from './urlHelper';
 import jwtUtils from 'utilities/Token/jwtUtils';
 import { logout } from 'js/logout';
+import { EVENTO_TURNO_REQUERIDO } from 'utilities/Plataforma/plataforma';
 
 let isRefreshing       = false;
 let refreshSubscribers = [];
@@ -30,6 +31,12 @@ export async function fetchWithAuth(url, options = {}) {
 
     // Primer intento
     let response = await fetch(url, { ...options, headers, credentials: 'include' });
+
+    // Asesor sin turno abierto en la app / sin PIN → la web muestra la pantalla del PIN
+    if (response.status === 423) {
+        window.dispatchEvent(new Event(EVENTO_TURNO_REQUERIDO));
+        return response;
+    }
 
     if (response.status !== 401) return response;
 

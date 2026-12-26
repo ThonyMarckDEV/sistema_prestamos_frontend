@@ -67,6 +67,17 @@ const Index = () => {
             )
         },
         {
+            header: 'Origen',
+            // QR del gafete, registro manual o turno iniciado en la app de asesores
+            render: (row) => row.origen
+                ? <span className={`px-2 py-0.5 text-[9px] font-black uppercase tracking-wider rounded border ${row.origen === 'APP'
+                    ? 'bg-red-50 dark:bg-brand-red-glow/10 text-red-900 dark:text-brand-gold border-red-200 dark:border-brand-red-glow/30'
+                    : 'bg-slate-50 dark:bg-dark-surface-alt text-slate-600 dark:text-dark-text-muted border-slate-200 dark:border-dark-border'}`}>
+                    {row.origen === 'APP' ? 'App' : row.origen === 'MANUAL' ? 'Manual' : 'QR'}
+                  </span>
+                : <span className="text-slate-300 dark:text-dark-text-muted text-xs">—</span>
+        },
+        {
             header: 'Salida',
             render: (row) => (
                 row.hora_salida
