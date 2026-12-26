@@ -10,7 +10,7 @@ export const estadoTurno = async () => {
     return handleResponse(response);
 };
 
-/** Desbloquea esta sesión web con el PIN que muestra la app Talara Créditos Asesores. */
+/** Desbloquea esta sesión web con el PIN que muestra la app TCI Asesores. */
 export const validarPinTurno = async (pin) => {
     const response = await fetchWithAuth(`${BASE_URL}/validar-pin`, {
         method: 'POST',

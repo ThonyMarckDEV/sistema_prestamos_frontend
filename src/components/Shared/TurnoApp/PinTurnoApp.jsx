@@ -5,7 +5,7 @@ const LARGO = 6;
 
 /**
  * Pantalla que reemplaza al sistema para el ASESOR mientras no tenga turno abierto
- * en la app Talara Créditos Asesores o no haya escrito su PIN. Solo permite escribir el PIN
+ * en la app TCI Asesores o no haya escrito su PIN. Solo permite escribir el PIN
  * o cerrar sesión.
  *
  * estado: 'sin_turno' | 'pedir_pin'
@@ -61,7 +61,7 @@ const PinTurnoApp = ({ estado, enviando, error, setError, onEnviar, onRevisar, o
                     </h1>
                     <p className="relative text-sm text-white/70 mt-1">
                         {pedirPin
-                            ? 'Lo ves en la app Talara Créditos Asesores, debajo de "Turno en curso".'
+                            ? 'Lo ves en la app TCI Asesores, debajo de "Turno en curso".'
                             : 'Para usar el sistema primero debes abrir tu turno desde tu celular.'}
                     </p>
                 </div>
@@ -105,7 +105,7 @@ const PinTurnoApp = ({ estado, enviando, error, setError, onEnviar, onRevisar, o
                         <>
                             <ol className="space-y-2.5">
                                 {[
-                                    'Abre la app Talara Créditos Asesores en tu celular.',
+                                    'Abre la app TCI Asesores en tu celular.',
                                     'Toca "Iniciar turno" (con tu ubicación activada).',
                                     'Escribe aquí el PIN de 6 números que te muestra.',
                                 ].map((p, i) => (
