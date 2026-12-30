@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Smartphone, KeyRound, LogOut, RefreshCw, Loader2, PlayCircle } from 'lucide-react';
+import { Smartphone, KeyRound, LogOut, RefreshCw, Loader2, PlayCircle, MapPinOff } from 'lucide-react';
 
 const LARGO = 6;
 
@@ -8,12 +8,13 @@ const LARGO = 6;
  * en la app TCI Asesores o no haya escrito su PIN. Solo permite escribir el PIN
  * o cerrar sesión.
  *
- * estado: 'sin_turno' | 'pedir_pin'
+ * estado: 'sin_turno' | 'pedir_pin' | 'sin_ubicacion'
  */
 const PinTurnoApp = ({ estado, enviando, error, setError, onEnviar, onRevisar, onLogout }) => {
     const [digitos, setDigitos] = useState(Array(LARGO).fill(''));
     const refs = useRef([]);
     const pedirPin = estado === 'pedir_pin';
+    const sinUbicacion = estado === 'sin_ubicacion';
 
     useEffect(() => { if (pedirPin) refs.current[0]?.focus(); }, [pedirPin]);
 
@@ -54,14 +55,18 @@ const PinTurnoApp = ({ estado, enviando, error, setError, onEnviar, onRevisar, o
                 <div className="relative bg-black dark:bg-dark-surface-alt px-6 pt-8 pb-7 text-center text-white overflow-hidden">
                     <div className="absolute top-0 right-0 w-48 h-48 bg-red-900/30 rounded-full blur-3xl -mr-16 -mt-16" />
                     <div className="relative mx-auto mb-4 w-16 h-16 rounded-2xl bg-red-900 dark:bg-brand-red-glow flex items-center justify-center shadow-inner border border-white/10">
-                        {pedirPin ? <KeyRound size={30} className="text-yellow-300" /> : <Smartphone size={30} className="text-yellow-300" />}
+                        {pedirPin ? <KeyRound size={30} className="text-yellow-300" />
+                            : sinUbicacion ? <MapPinOff size={30} className="text-yellow-300" />
+                            : <Smartphone size={30} className="text-yellow-300" />}
                     </div>
                     <h1 className="relative text-xl font-black tracking-tight">
-                        {pedirPin ? 'Escribe el PIN de tu turno' : 'Inicia tu turno en la app'}
+                        {pedirPin ? 'Escribe el PIN de tu turno'
+                            : sinUbicacion ? 'Activa tu ubicación'
+                            : 'Inicia tu turno en la app'}
                     </h1>
                     <p className="relative text-sm text-white/70 mt-1">
-                        {pedirPin
-                            ? 'Lo ves en la app TCI Asesores, debajo de "Turno en curso".'
+                        {pedirPin ? 'Lo ves en la app TCI Asesores, debajo de "Turno en curso".'
+                            : sinUbicacion ? 'Tu turno sigue abierto, pero la app TCI Asesores no está enviando tu ubicación.'
                             : 'Para usar el sistema primero debes abrir tu turno desde tu celular.'}
                     </p>
                 </div>
@@ -99,6 +104,27 @@ const PinTurnoApp = ({ estado, enviando, error, setError, onEnviar, onRevisar, o
                             >
                                 {enviando ? <Loader2 size={18} className="animate-spin" /> : <KeyRound size={18} />}
                                 {enviando ? 'Validando…' : 'Entrar'}
+                            </button>
+                        </>
+                    ) : sinUbicacion ? (
+                        <>
+                            <ol className="space-y-2.5">
+                                {[
+                                    'Activa la ubicación (GPS) de tu celular.',
+                                    'Abre la app TCI Asesores y, si te lo pide, permite la ubicación "todo el tiempo".',
+                                    'Revisa que tengas internet. El sistema se desbloquea solo en unos segundos.',
+                                ].map((p, i) => (
+                                    <li key={i} className="flex gap-3 text-sm text-slate-700 dark:text-dark-text">
+                                        <span className="shrink-0 w-6 h-6 rounded-full bg-red-50 dark:bg-brand-red-glow/20 text-red-900 dark:text-brand-gold text-xs font-black flex items-center justify-center">{i + 1}</span>
+                                        {p}
+                                    </li>
+                                ))}
+                            </ol>
+                            <button
+                                onClick={onRevisar}
+                                className="w-full py-3.5 bg-red-900 dark:bg-brand-red-glow text-white dark:text-black text-sm font-black uppercase tracking-wider rounded-xl hover:bg-red-800 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                            >
+                                <RefreshCw size={18} /> Ya la activé
                             </button>
                         </>
                     ) : (
